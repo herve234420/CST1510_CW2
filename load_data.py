@@ -1,56 +1,21 @@
 
-"""
-load_data.py - Week 10: fill the database.
-
-Run using: python load_data.py
-"""
-
-from pathlib import Path
+import pandas as pd
 
 from app_model.db import connect_database
-from app_model.records import count_records, load_csv
-from app_model.schema import create_user_table
-from app_model.users import migrate_users_file
+from app_model.records import add_record
 
+# Read the original CSV file
+df = pd.read_csv("DATA/raw.csv")
 
-DATA_FOLDER = Path(__file__).parent / "DATA"
+# Connect to the database
+conn = connect_database()
 
+# Restore the missing first record
+first_record = df.iloc[0].to_dict()
 
-if __name__ == "__main__":
+try:
+    add_record(conn, first_record)
+    print("First record restored successfully.")
 
-    conn = connect_database()
-
-    try:
-        # Create the users table.
-        create_user_table(conn)
-
-        # Load API data from raw.csv.
-        csv_file = DATA_FOLDER / "raw.csv"
-
-        if csv_file.exists():
-            load_csv(conn, csv_file)
-
-            print(
-                f"Loaded {count_records(conn)} "
-                "rows into the records table."
-            )
-        else:
-            print(
-                "DATA/raw.csv not found - "
-                "run fetch_data.py first."
-            )
-
-        # Migrate existing users from users.txt.
-        moved = migrate_users_file(
-            conn,
-            DATA_FOLDER / "users.txt"
-        )
-
-        print(
-            f"Moved {moved} user(s) "
-            "from users.txt into the users table."
-        )
-
-    finally:
-        # Always close the database connection.
-        conn.close()
+finally:
+    conn.close()
