@@ -16,10 +16,10 @@ PARAMS = {}
 # The API already returns a list of records.
 RECORDS_KEY = None
 # No column names need to be changed.
-RENAME = {}
+RENAME = {"countryInfo_lat": "latitude", "countryInfo_long": "longitude"}
 # Select the columns to keep.
 KEEP = ["country", "continent", "cases", "deaths", "recovered",
-        "tests", "population", "active"]
+        "tests", "population", "active", "latitude", "longitude"]
 # Select columns that must not be empty.
 MUST_HAVE = ["cases", "continent"]
 # Set the location where the CSV file will be saved.
@@ -50,13 +50,18 @@ def make_table(data, records_key):
 
 def tidy_data(df):
     """Rename, select and clean the table columns."""
-    # Rename columns if necessary.
     df = df.rename(columns=RENAME)
-    # Keep only the selected columns.
-    df = df[KEEP]
-    # Remove rows with missing required information.
+    missing = set(MUST_HAVE) - set(df.columns)
+    if missing:
+        raise ValueError(f"API response is missing required columns: {', '.join(sorted(missing))}")
+    for column in KEEP:
+        if column not in df.columns:
+            df[column] = None
+    df = df[KEEP].copy()
+    for column in KEEP:
+        if column not in {"country", "continent"}:
+            df[column] = pd.to_numeric(df[column], errors="coerce")
     df = df.dropna(subset=MUST_HAVE)
-    # Return the cleaned table.
     return df
 
 def save_data(df, path):
@@ -68,18 +73,42 @@ def save_data(df, path):
     # Display the number of records saved and the file location.
     print(f"Saved {len(df)} rows to {path}")
 
-# Run the functions when this file is started directly.
-if __name__ == "__main__":
 
-    # Get the data from the API.
-    data = get_data(URL, PARAMS)
-    # Continue only if the API request worked.
-    if data is not None:
-        # Convert the API data into a table.
-        table = make_table(data, RECORDS_KEY)
-        # Clean the table.
-        table = tidy_data(table)
-        # Display the first five records.
+class CountryDataPipeline:
+    """Fetch, clean and save country statistics as one reusable pipeline."""
+
+    def __init__(self, url=URL, params=None, output_path=RAW_FILE):
+        self.url = url
+        self.params = dict(params or {})
+        self.output_path = Path(output_path)
+
+    def fetch(self):
+        """Get and validate the API response as a table."""
+        data = get_data(self.url, self.params)
+        if data is None:
+            return None
+        if not isinstance(data, list):
+            raise ValueError("Expected the API to return a list of country records.")
+        try:
+            return make_table(data, RECORDS_KEY)
+        except (TypeError, ValueError) as error:
+            raise ValueError("The API returned malformed country data.") from error
+
+    def clean(self, table):
+        """Return only app fields with valid required values."""
+        return tidy_data(table)
+
+    def run(self):
+        """Fetch, clean and save data; return the cleaned table."""
+        table = self.fetch()
+        if table is None:
+            return None
+        cleaned = self.clean(table)
+        save_data(cleaned, self.output_path)
+        return cleaned
+
+# Run the pipeline when this file is started directly.
+if __name__ == '__main__':
+    table = CountryDataPipeline().run()
+    if table is not None:
         print(table.head())
-        # Save the cleaned table as a CSV file.
-        save_data(table, RAW_FILE)

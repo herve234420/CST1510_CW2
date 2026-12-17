@@ -37,9 +37,9 @@ def require_login():
     init_session()
 
     if not st.session_state["logged_in"]:
-        st.warning("Please log in first. Go to the Home page.")
+        st.warning("Please sign in to continue.", icon=":material/lock:")
+        st.page_link("main.py", label="Go to sign in", icon=":material/login:")
         st.stop()
 
-    st.sidebar.write(
-        f"Logged in as **{st.session_state['username']}**"
-    )
+    from app_model.ui import account_sidebar
+    account_sidebar(st.session_state["username"])

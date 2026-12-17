@@ -1,21 +1,21 @@
+"""Load DATA/raw.csv into the SQLite records table."""
 
-import pandas as pd
+from pathlib import Path
 
 from app_model.db import connect_database
-from app_model.records import add_record
+from app_model.records import load_csv
 
-# Read the original CSV file
-df = pd.read_csv("DATA/raw.csv")
+PROJECT_DIR = Path(__file__).resolve().parent
+CSV_PATH = PROJECT_DIR / "DATA" / "raw.csv"
 
-# Connect to the database
+if not CSV_PATH.exists():
+    raise FileNotFoundError(
+        f"{CSV_PATH} was not found. Run `python fetch_data.py` first."
+    )
+
 conn = connect_database()
-
-# Restore the missing first record
-first_record = df.iloc[0].to_dict()
-
 try:
-    add_record(conn, first_record)
-    print("First record restored successfully.")
-
+    row_count = load_csv(conn, CSV_PATH)
+    print(f"Loaded {row_count} records from {CSV_PATH.name} into the database.")
 finally:
     conn.close()
