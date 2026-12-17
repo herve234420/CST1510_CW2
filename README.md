@@ -58,6 +58,8 @@ The AI receives summary statistics, grouped totals and averages for small catego
 
 ```text
 CST1510_CW2/
+├── .devcontainer/
+│   └── devcontainer.json     # Development container setup
 ├── app_model/
 │   ├── ai.py                 # AI provider client, data summary and chat request
 │   ├── db.py                 # SQLite connection
@@ -84,7 +86,13 @@ CST1510_CW2/
 ├── load_data.py              # Load the CSV into SQLite
 ├── main.py                   # Registration, login and home page
 ├── requirements.txt          # Python dependencies
-└── test_database.py          # Small database inspection script
+├── test_database.py          # Small database inspection script
+└── tests/
+    ├── test_ai.py            # AI data-answer checks
+    ├── test_db.py            # New database initialization checks
+    ├── test_records.py       # Data and CRUD checks
+    ├── test_security.py      # Password and OTP checks
+    └── test_session.py      # Login session and page protection checks
 ```
 
 ## Data and account security
