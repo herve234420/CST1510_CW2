@@ -149,17 +149,19 @@ try:
 
     with delete_tab:
         st.warning("Deleting a record cannot be undone. Check the selected country before confirming.", icon=":material/warning:")
-        with st.form("delete_record_form", border=True):
-            delete_id = st.selectbox("Country record to delete", row_ids, format_func=record_label, key="delete_record_id")
-            confirmed = st.checkbox("I understand this record will be removed permanently.")
-            delete_submitted = st.form_submit_button(
-                "Delete selected record",
-                type="primary",
-                icon=":material/delete:",
-                disabled=not confirmed,
-            )
-
-        if delete_submitted:
+        delete_id = st.selectbox(
+            "Country record to delete",
+            row_ids,
+            format_func=record_label,
+            key="delete_record_id",
+        )
+        confirmed = st.checkbox("I understand this record will be removed permanently.")
+        if st.button(
+            "Delete selected record",
+            type="primary",
+            icon=":material/delete:",
+            disabled=not confirmed,
+        ):
             if delete_record(conn, int(delete_id)):
                 st.session_state["manage_notice"] = "The selected country record was deleted."
                 st.rerun()
